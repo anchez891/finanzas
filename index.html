@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="ANCHEZ — Aplicación mobile-first de finanzas personales en Bolívares y Dólares con tasa BCV oficial." />
+  <meta name="theme-color" content="#0A0F1C" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ANCHEZ" />
+  <title>ANCHEZ — Finanzas Personales</title>
+
+  <!-- PWA Manifest & Icon -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/jpeg" href="./logo.jpeg" />
+  <link rel="apple-touch-icon" href="./logo.jpeg" />
+
+  <!-- Tipografía Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              cyan: '#00E5FF',
+              blue: '#007BFF',
+              navy: '#0A0F1C',
+              card: '#111827'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <!-- Estilos propios -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Backdrop del drawer móvil -->
+  <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden modal-backdrop lg:hidden" aria-hidden="true"></div>
+
+  <!-- Barra lateral (fija en desktop, drawer deslizable en móvil/tablet) -->
+  <aside
+    id="sidebar"
+    class="app-sidebar fixed top-0 left-0 z-50 h-full w-72 flex flex-col -translate-x-full lg:translate-x-0"
+    aria-label="Navegación principal"
+  >
+    <!-- Marca -->
+    <div class="flex items-center justify-between px-5 py-5 border-b border-theme">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./logo.jpeg" alt="Logo ANCHEZ" class="brand-logo w-10 h-10 shrink-0" />
+        <div class="min-w-0">
+          <h1 class="text-lg font-extrabold tracking-wider brand-gradient-text leading-tight">ANCHEZ</h1>
+          <p class="text-[11px] font-medium text-subtle-theme truncate">Finanzas Personales</p>
+        </div>
+      </div>
+      <button
+        id="btn-close-sidebar"
+        type="button"
+        class="lg:hidden p-2 rounded-lg text-muted-theme hover:text-cyan-400 hover:bg-slate-500/10 transition"
+        aria-label="Cerrar menú"
+      >
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Indicador rápido de tasa BCV en sidebar -->
+    <div class="px-4 pt-4">
+      <button
+        type="button"
+        data-nav="converter"
+        class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-theme hover:border-cyan-400/40 bg-cyan-500/5 transition text-left"
+      >
+        <div class="min-w-0">
+          <span class="block text-[10px] uppercase tracking-wider font-semibold text-subtle-theme">Tasa BCV activa</span>
+          <span id="sidebar-bcv-rate" class="block text-sm font-bold tabular-nums text-cyan-400 truncate">— Bs/$</span>
+        </div>
+        <span id="sidebar-bcv-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" title="Estado de conexión"></span>
+      </button>
+    </div>
+
+    <!-- Menú de 4 paneles -->
+    <nav class="flex-1 px-4 py-5 space-y-1.5 overflow-y-auto">
+      <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-subtle-theme">Paneles</p>
+
+      <button type="button" data-nav="dashboard" class="nav-item active w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 shrink-0"></i>
+        <span>Dashboard</span>
+      </button>
+
+      <button type="button" data-nav="register" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium">
+        <i data-lucide="plus-circle" class="w-5 h-5 shrink-0"></i>
+        <span>Registrar</span>
+      </button>
+
+      <button type="button" data-nav="movements" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium">
+        <i data-lucide="list-filter" class="w-5 h-5 shrink-0"></i>
+        <span>Movimientos</span>
+      </button>
+
+      <button type="button" data-nav="converter" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium">
+        <i data-lucide="arrow-left-right" class="w-5 h-5 shrink-0"></i>
+        <span>Convertidor BCV</span>
+      </button>
+    </nav>
+
+    <!-- Sección de tema y respaldo -->
+    <div class="p-4 space-y-3 border-t border-theme">
+      <!-- Switch Claro / Oscuro -->
+      <div class="flex items-center justify-between px-2">
+        <div class="flex items-center gap-2 text-xs font-medium text-muted-theme">
+          <i id="sidebar-theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+          <span id="sidebar-theme-label">Modo oscuro</span>
+        </div>
+        <button
+          type="button"
+          class="theme-toggle-btn theme-switch-track cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-400/50"
+          aria-label="Cambiar entre modo claro y oscuro"
+        >
+          <span class="theme-switch-thumb">
+            <i data-lucide="sun-moon" class="w-3 h-3"></i>
+          </span>
+        </button>
+      </div>
+
+      <!-- Exportar / Importar respaldo -->
+      <div class="pt-2 border-t border-theme space-y-2">
+        <p class="px-1 text-[10px] font-semibold uppercase tracking-widest text-subtle-theme">Respaldo de datos</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="btn-export-json"
+            type="button"
+            class="btn-secondary flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold"
+            title="Exportar respaldo en JSON"
+          >
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            JSON
+          </button>
+          <button
+            id="btn-export-csv"
+            type="button"
+            class="btn-secondary flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold"
+            title="Exportar movimientos en CSV"
+          >
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            CSV
+          </button>
+        </div>
+        <button
+          id="btn-import-trigger"
+          type="button"
+          class="btn-secondary w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold"
+        >
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          Importar respaldo
+        </button>
+        <input id="input-import-file" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
+      </div>
+
+      <!-- Botón opcional de instalación PWA -->
+      <button
+        id="btn-install-pwa"
+        type="button"
+        class="hidden w-full btn-primary flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs"
+      >
+        <i data-lucide="smartphone" class="w-4 h-4"></i>
+        Instalar ANCHEZ
+      </button>
+    </div>
+  </aside>
+
+  <!-- Contenedor principal -->
+  <div class="lg:pl-72 min-h-screen flex flex-col max-w-full overflow-x-hidden">
+
+    <!-- Cabecera móvil / tablet -->
+    <header class="app-header sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-3 lg:hidden">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          id="btn-open-sidebar"
+          type="button"
+          class="p-2 -ml-1 rounded-xl btn-secondary shrink-0"
+          aria-label="Abrir menú de navegación"
+        >
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <img src="./logo.jpeg" alt="Logo ANCHEZ" class="brand-logo w-8 h-8 shrink-0" />
+        <span class="text-base font-extrabold tracking-wider brand-gradient-text truncate">ANCHEZ</span>
+      </div>
+
+      <button
+        type="button"
+        class="theme-toggle-btn p-2 rounded-xl btn-secondary shrink-0"
+        aria-label="Alternar tema claro u oscuro"
+        title="Cambiar tema"
+      >
+        <i data-lucide="sun-moon" class="w-4 h-4"></i>
+      </button>
+    </header>
+
+    <!-- Área de contenido -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-12">
+
+      <!-- =====================================================
+           PANEL 1: REGISTRAR INGRESOS Y EGRESOS
+           ===================================================== -->
+      <section id="panel-register" class="app-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Registrar movimiento</h2>
+            <p class="text-sm text-muted-theme mt-1">Anota tus ingresos y egresos en segundos con conversión BCV automática.</p>
+          </div>
+          <div class="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-full border border-theme text-xs font-medium text-muted-theme">
+            <i data-lucide="badge-dollar-sign" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span>BCV: <strong id="register-bcv-chip" class="tabular-nums text-cyan-400">—</strong></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Formulario principal -->
+          <form id="register-form" class="app-card rounded-2xl p-5 sm:p-6 space-y-5 lg:col-span-8" novalidate>
+            <!-- Tipo: Ingreso / Egreso -->
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-subtle-theme">Tipo de movimiento</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  data-reg-type="income"
+                  class="seg-btn active-income flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border border-theme font-semibold text-sm"
+                >
+                  <i data-lucide="trending-up" class="w-4 h-4"></i>
+                  Ingreso
+                </button>
+                <button
+                  type="button"
+                  data-reg-type="expense"
+                  class="seg-btn flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border border-theme font-semibold text-sm"
+                >
+                  <i data-lucide="trending-down" class="w-4 h-4"></i>
+                  Egreso
+                </button>
+              </div>
+              <input type="hidden" id="reg-type" value="income" />
+            </div>
+
+            <!-- Moneda y Monto -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+              <div class="sm:col-span-5 space-y-2">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-subtle-theme">Moneda</label>
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-xl border border-theme bg-slate-500/5">
+                  <button
+                    type="button"
+                    data-reg-currency="USD"
+                    class="seg-btn active-brand py-2.5 px-3 rounded-lg text-sm font-semibold"
+                  >
+                    USD ($)
+                  </button>
+                  <button
+                    type="button"
+                    data-reg-currency="VES"
+                    class="seg-btn py-2.5 px-3 rounded-lg text-sm font-semibold"
+                  >
+                    Bs
+                  </button>
+                </div>
+                <input type="hidden" id="reg-currency" value="USD" />
+              </div>
+
+              <div class="sm:col-span-7 space-y-2">
+                <label for="reg-amount" class="block text-xs font-semibold uppercase tracking-wider text-subtle-theme">Monto</label>
+                <div class="relative">
+                  <span id="reg-currency-symbol" class="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold text-cyan-400 pointer-events-none">$</span>
+                  <input
+                    id="reg-amount"
+                    type="number"
+                    inputmode="decimal"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="0.00"
+                    required
+                    class="app-input w-full rounded-xl py-3 pl-12 pr-4 text-lg font-bold tabular-nums"
+                  />
+                </div>
+                <p id="reg-amount-error" class="hidden text-xs text-rose-400 font-medium">Ingresa un monto válido mayor a 0.</p>
+              </div>
+            </div>
+
+            <!-- Vista previa del equivalente -->
+            <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-theme bg-cyan-500/5">
+              <div class="flex items-center gap-2 text-xs text-muted-theme">
+                <i data-lucide="arrow-left-right" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                <span>Equivalente a tasa BCV vigente</span>
+              </div>
+              <span id="reg-equivalent-preview" class="text-sm font-bold tabular-nums text-cyan-400">0,00 Bs</span>
+            </div>
+
+            <!-- Categoría y Fecha -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <label for="reg-category" class="block text-xs font-semibold uppercase tracking-wider text-subtle-theme">Categoría</label>
+                <select id="reg-category" required class="app-input w-full rounded-xl px-4 py-3 text-sm font-medium"></select>
+              </div>
+
+              <div class="space-y-2">
+                <label for="reg-date" class="block text-xs font-semibold uppercase tracking-wider text-subtle-theme">Fecha</label>
+                <input id="reg-date" type="date" required class="app-input w-full rounded-xl px-4 py-3 text-sm font-medium" />
+              </div>
+            </div>
+
+            <!-- Descripción / Nota -->
+            <div class="space-y-2">
+              <label for="reg-description" class="block text-xs font-semibold uppercase tracking-wider text-subtle-theme">
+                Descripción / Nota <span class="font-normal normal-case text-subtle-theme">(opcional)</span>
+              </label>
+              <input
+                id="reg-description"
+                type="text"
+                maxlength="120"
+                placeholder="Ej. Mercado semanal, pago de internet, cliente..."
+                class="app-input w-full rounded-xl px-4 py-3 text-sm"
+              />
+            </div>
+
+            <!-- Botón Guardar -->
+            <div class="pt-1 flex flex-col sm:flex-row gap-3">
+              <button
+                type="submit"
+                class="btn-primary flex-1 flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl text-sm"
+              >
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                Guardar movimiento
+              </button>
+              <button
+                type="button"
+                id="btn-reset-register"
+                class="btn-secondary sm:w-auto px-5 py-3.5 rounded-xl text-sm font-semibold"
+              >
+                Limpiar
+              </button>
+            </div>
+          </form>
+
+          <!-- Tarjeta lateral de contexto rápido -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="app-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold">Resumen rápido</h3>
+                <span class="text-[11px] font-medium text-subtle-theme">Hoy</span>
+              </div>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between py-2 border-b border-theme">
+                  <span class="text-xs text-muted-theme">Total de registros</span>
+                  <span id="reg-stat-count" class="text-sm font-bold tabular-nums">0</span>
+                </div>
+                <div class="flex items-center justify-between py-2 border-b border-theme">
+                  <span class="text-xs text-muted-theme">Tasa guardada</span>
+                  <span id="reg-stat-rate" class="text-sm font-bold tabular-nums text-cyan-400">—</span>
+                </div>
+                <div class="flex items-center justify-between py-2">
+                  <span class="text-xs text-muted-theme">Balance actual</span>
+                  <span id="reg-stat-balance" class="text-sm font-bold tabular-nums">$0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="app-card rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center gap-2 text-cyan-400">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <h3 class="text-sm font-semibold">Consistencia histórica</h3>
+              </div>
+              <p class="text-xs leading-relaxed text-muted-theme">
+                Cada movimiento guarda su equivalente exacto en USD y Bolívares usando la tasa BCV del momento, así tus reportes pasados no se alteran cuando cambia el dólar.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PANEL 2: MOVIMIENTOS (BUSCAR Y EDITAR - SIN CALCULADORA)
+           ===================================================== -->
+      <section id="panel-movements" class="app-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Movimientos</h2>
+            <p class="text-sm text-muted-theme mt-1">Busca, filtra, edita o elimina cualquiera de tus registros.</p>
+          </div>
+          <span id="movements-count-badge" class="self-start sm:self-auto px-3 py-1.5 rounded-full border border-theme text-xs font-semibold tabular-nums text-muted-theme">
+            0 registros
+          </span>
+        </div>
+
+        <!-- Barra de búsqueda y filtros -->
+        <div class="app-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-subtle-theme absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="filter-search"
+              type="search"
+              placeholder="Buscar por descripción, monto o categoría..."
+              class="app-input w-full rounded-xl pl-10 pr-4 py-2.5 text-sm"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div class="space-y-1">
+              <label for="filter-type" class="block text-[11px] font-semibold uppercase tracking-wide text-subtle-theme">Tipo</label>
+              <select id="filter-type" class="app-input w-full rounded-lg px-3 py-2 text-xs sm:text-sm">
+                <option value="all">Todos</option>
+                <option value="income">Ingresos</option>
+                <option value="expense">Egresos</option>
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <label for="filter-currency" class="block text-[11px] font-semibold uppercase tracking-wide text-subtle-theme">Moneda</label>
+              <select id="filter-currency" class="app-input w-full rounded-lg px-3 py-2 text-xs sm:text-sm">
+                <option value="all">Todas</option>
+                <option value="USD">Dólares ($)</option>
+                <option value="VES">Bolívares (Bs)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1 col-span-2 sm:col-span-1">
+              <label for="filter-category" class="block text-[11px] font-semibold uppercase tracking-wide text-subtle-theme">Categoría</label>
+              <select id="filter-category" class="app-input w-full rounded-lg px-3 py-2 text-xs sm:text-sm">
+                <option value="all">Todas</option>
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <label for="filter-date-from" class="block text-[11px] font-semibold uppercase tracking-wide text-subtle-theme">Desde</label>
+              <input id="filter-date-from" type="date" class="app-input w-full rounded-lg px-3 py-2 text-xs sm:text-sm" />
+            </div>
+
+            <div class="space-y-1">
+              <label for="filter-date-to" class="block text-[11px] font-semibold uppercase tracking-wide text-subtle-theme">Hasta</label>
+              <input id="filter-date-to" type="date" class="app-input w-full rounded-lg px-3 py-2 text-xs sm:text-sm" />
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="btn-clear-filters" type="button" class="text-xs font-semibold text-cyan-400 hover:underline flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              Limpiar filtros
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabla responsiva (Desktop / Tablet grande) -->
+        <div class="app-card rounded-2xl overflow-hidden hidden md:block">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-theme text-[11px] uppercase tracking-wider text-subtle-theme">
+                  <th class="py-3.5 px-4 font-semibold">Fecha</th>
+                  <th class="py-3.5 px-4 font-semibold">Categoría</th>
+                  <th class="py-3.5 px-4 font-semibold">Descripción</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Monto original</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Equivalente</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="movements-table-body" class="divide-y divide-slate-500/10 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Lista de tarjetas compactas (Móvil) -->
+        <div id="movements-cards-list" class="space-y-3 md:hidden"></div>
+
+        <!-- Estado vacío -->
+        <div id="movements-empty" class="hidden app-card rounded-2xl p-10 text-center space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+            <i data-lucide="inbox" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-base font-semibold">No se encontraron movimientos</h3>
+          <p class="text-sm text-muted-theme max-w-sm mx-auto">Prueba ajustando los filtros o registra un nuevo ingreso o egreso.</p>
+          <button type="button" data-nav="register" class="btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Registrar ahora
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PANEL 3: DASHBOARD (PANEL PRINCIPAL)
+           ===================================================== -->
+      <section id="panel-dashboard" class="app-panel space-y-4 sm:space-y-6">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-xl sm:text-3xl font-bold tracking-tight">Dashboard</h2>
+            <p class="hidden sm:block text-sm text-muted-theme mt-1">Panorama consolidado de tus finanzas personales.</p>
+          </div>
+
+          <!-- Switch moneda consolidada USD ($) / Bolívares (Bs) -->
+          <div class="inline-flex p-1 rounded-xl border border-theme app-card shrink-0">
+            <button
+              type="button"
+              data-dash-currency="USD"
+              class="seg-btn active-brand px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap"
+            >
+              USD ($)
+            </button>
+            <button
+              type="button"
+              data-dash-currency="VES"
+              class="seg-btn px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap"
+            >
+              Bs
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs: Balance arriba (hero) + Ingresos/Egresos lado a lado en móvil -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div class="col-span-2 sm:col-span-1 app-card app-card-hover hero-balance-card rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full brand-gradient-bg opacity-20 blur-2xl pointer-events-none"></div>
+            <div class="flex items-center justify-between gap-2 mb-2 sm:mb-3 relative">
+              <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-subtle-theme">Balance total</span>
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="flex items-end justify-between gap-3 relative">
+              <div class="min-w-0">
+                <p id="kpi-balance" class="text-3xl sm:text-3xl font-extrabold tabular-nums tracking-tight leading-none">$0.00</p>
+                <p id="kpi-balance-sub" class="text-[11px] sm:text-xs text-muted-theme mt-1.5">Histórico acumulado</p>
+              </div>
+              <button
+                type="button"
+                data-nav="register"
+                class="sm:hidden btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap shrink-0"
+              >
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Registrar
+              </button>
+            </div>
+          </div>
+
+          <div class="app-card app-card-hover rounded-2xl p-3.5 sm:p-5">
+            <div class="flex items-center justify-between gap-1 mb-2 sm:mb-3">
+              <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-subtle-theme truncate">Ingresos</span>
+              <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-income" class="text-lg sm:text-3xl font-extrabold tabular-nums text-emerald-400 tracking-tight truncate">$0.00</p>
+            <p id="kpi-month-label-1" class="text-[11px] sm:text-xs text-muted-theme mt-1">Mes actual</p>
+          </div>
+
+          <div class="app-card app-card-hover rounded-2xl p-3.5 sm:p-5">
+            <div class="flex items-center justify-between gap-1 mb-2 sm:mb-3">
+              <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-subtle-theme truncate">Egresos</span>
+              <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                <i data-lucide="trending-down" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-expense" class="text-lg sm:text-3xl font-extrabold tabular-nums text-rose-400 tracking-tight truncate">$0.00</p>
+            <p id="kpi-month-label-2" class="text-[11px] sm:text-xs text-muted-theme mt-1">Mes actual</p>
+          </div>
+        </div>
+
+        <!-- Gráficas Chart.js -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+          <!-- Dona: gastos por categoría -->
+          <div class="app-card rounded-2xl p-4 sm:p-5 lg:col-span-5 flex flex-col">
+            <div class="mb-3 sm:mb-4">
+              <h3 class="text-sm sm:text-base font-bold">Gastos por categoría</h3>
+              <p id="donut-subtitle" class="text-xs text-muted-theme">Distribución de egresos</p>
+            </div>
+            <div class="chart-box chart-box-donut flex-1 flex items-center justify-center relative">
+              <canvas id="chart-categories"></canvas>
+              <div id="donut-center-overlay" class="donut-center-overlay pointer-events-none hidden">
+                <span class="text-[10px] uppercase tracking-wider font-semibold text-subtle-theme">Total</span>
+                <span id="donut-center-total" class="text-base sm:text-lg font-extrabold tabular-nums">$0.00</span>
+              </div>
+              <div id="chart-categories-empty" class="hidden text-center text-xs text-muted-theme">
+                Aún no hay egresos para mostrar.
+              </div>
+            </div>
+          </div>
+
+          <!-- Barras: comparativa mensual -->
+          <div class="app-card rounded-2xl p-4 sm:p-5 lg:col-span-7 flex flex-col">
+            <div class="mb-3 sm:mb-4">
+              <h3 class="text-sm sm:text-base font-bold">Ingresos vs. Egresos</h3>
+              <p class="text-xs text-muted-theme">Comparativa de los últimos 6 meses</p>
+            </div>
+            <div class="chart-box flex-1">
+              <canvas id="chart-monthly"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Últimos 5 movimientos -->
+        <div class="app-card rounded-2xl p-4 sm:p-5 space-y-3 sm:space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-bold">Últimos 5 movimientos</h3>
+              <p class="text-xs text-muted-theme truncate">Actividad más reciente registrada</p>
+            </div>
+            <button type="button" data-nav="movements" class="text-xs font-semibold text-cyan-400 hover:underline flex items-center gap-0.5 whitespace-nowrap shrink-0">
+              Ver todos
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="dashboard-recent-list" class="divide-y divide-slate-500/10"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PANEL 4: CONVERTIDOR Bs a $ (TASA BCV)
+           ===================================================== -->
+      <section id="panel-converter" class="app-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Convertidor BCV</h2>
+            <p class="text-sm text-muted-theme mt-1">Tasa oficial del Banco Central de Venezuela y conversión instantánea.</p>
+          </div>
+          <button
+            id="btn-refresh-bcv"
+            type="button"
+            class="btn-primary self-start sm:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm"
+          >
+            <i id="icon-refresh-bcv" data-lucide="refresh-cw" class="w-4 h-4"></i>
+            Actualizar tasa
+          </button>
+        </div>
+
+        <!-- Aviso de estado / sin conexión -->
+        <div
+          id="bcv-status-banner"
+          class="hidden flex items-start gap-3 px-4 py-3.5 rounded-2xl border border-amber-400/35 bg-amber-500/10 text-amber-300 text-xs sm:text-sm"
+        >
+          <i data-lucide="wifi-off" class="w-5 h-5 shrink-0 mt-0.5"></i>
+          <div id="bcv-status-text">Usando la última tasa guardada por falta de conexión.</div>
+        </div>
+
+        <!-- Tarjeta principal de tasa BCV -->
+        <div class="app-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-subtle-theme">Tasa Oficial BCV</span>
+              <span id="bcv-source-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-400">API</span>
+            </div>
+            <p id="bcv-rate-display" class="text-3xl sm:text-4xl font-extrabold tabular-nums brand-gradient-text">— Bs/$</p>
+            <p id="bcv-updated-at" class="text-xs text-muted-theme">Última actualización: —</p>
+          </div>
+
+          <button
+            id="btn-toggle-manual-rate"
+            type="button"
+            class="btn-secondary self-start sm:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold"
+          >
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            Editar tasa manual
+          </button>
+        </div>
+
+        <!-- Editor manual de tasa (desplegable) -->
+        <form id="manual-rate-form" class="hidden app-card rounded-2xl p-5 space-y-3 border border-cyan-400/30">
+          <label for="manual-rate-input" class="block text-xs font-semibold uppercase tracking-wider text-subtle-theme">
+            Establecer tasa manual (Bs por 1 USD)
+          </label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input
+              id="manual-rate-input"
+              type="number"
+              inputmode="decimal"
+              step="0.0001"
+              min="0.01"
+              placeholder="Ej. 52.50"
+              class="app-input flex-1 rounded-xl px-4 py-3 text-base font-bold tabular-nums"
+              required
+            />
+            <div class="flex gap-2">
+              <button type="submit" class="btn-primary flex-1 sm:flex-none px-5 py-3 rounded-xl text-sm">Guardar tasa</button>
+              <button id="btn-cancel-manual-rate" type="button" class="btn-secondary px-4 py-3 rounded-xl text-sm font-semibold">Cancelar</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Convertidor bidireccional -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Dólares a Bolívares -->
+          <div class="app-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="conv-usd" class="text-xs font-semibold uppercase tracking-wider text-subtle-theme">Dólares (USD $)</label>
+              <button
+                type="button"
+                id="btn-copy-usd"
+                class="flex items-center gap-1 text-xs font-semibold text-cyan-400 hover:underline"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Copiar
+              </button>
+            </div>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-cyan-400 pointer-events-none">$</span>
+              <input
+                id="conv-usd"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                placeholder="10.00"
+                class="app-input w-full rounded-xl py-3.5 pl-11 pr-4 text-2xl font-bold tabular-nums"
+              />
+            </div>
+            <div class="flex items-center justify-between text-xs text-muted-theme pt-1">
+              <span>Equivale en Bolívares</span>
+              <button
+                type="button"
+                id="btn-copy-usd-result"
+                class="font-bold text-emerald-400 hover:underline tabular-nums flex items-center gap-1"
+              >
+                <span id="conv-usd-result">0,00 Bs</span>
+                <i data-lucide="copy" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bolívares a Dólares -->
+          <div class="app-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="conv-ves" class="text-xs font-semibold uppercase tracking-wider text-subtle-theme">Bolívares (Bs)</label>
+              <button
+                type="button"
+                id="btn-copy-ves"
+                class="flex items-center gap-1 text-xs font-semibold text-cyan-400 hover:underline"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Copiar
+              </button>
+            </div>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold text-cyan-400 pointer-events-none">Bs</span>
+              <input
+                id="conv-ves"
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                placeholder="500.00"
+                class="app-input w-full rounded-xl py-3.5 pl-12 pr-4 text-2xl font-bold tabular-nums"
+              />
+            </div>
+            <div class="flex items-center justify-between text-xs text-muted-theme pt-1">
+              <span>Equivale en Dólares</span>
+              <button
+                type="button"
+                id="btn-copy-ves-result"
+                class="font-bold text-emerald-400 hover:underline tabular-nums flex items-center gap-1"
+              >
+                <span id="conv-ves-result">$0.00</span>
+                <i data-lucide="copy" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de referencia rápida -->
+        <div class="app-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-bold">Referencia rápida</h3>
+          <div id="bcv-quick-table" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =====================================================
+       MODAL: EDITAR MOVIMIENTO
+       ===================================================== -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="app-card modal-content w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="edit-modal-title" class="text-lg font-bold">Editar movimiento</h3>
+        <button id="btn-close-edit-modal" type="button" class="p-1.5 rounded-lg text-muted-theme hover:bg-slate-500/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="edit-form" class="space-y-4" novalidate>
+        <input type="hidden" id="edit-id" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label for="edit-type" class="block text-xs font-semibold uppercase tracking-wide text-subtle-theme">Tipo</label>
+            <select id="edit-type" class="app-input w-full rounded-xl px-3 py-2.5 text-sm font-medium">
+              <option value="income">Ingreso</option>
+              <option value="expense">Egreso</option>
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label for="edit-currency" class="block text-xs font-semibold uppercase tracking-wide text-subtle-theme">Moneda</label>
+            <select id="edit-currency" class="app-input w-full rounded-xl px-3 py-2.5 text-sm font-medium">
+              <option value="USD">Dólares ($)</option>
+              <option value="VES">Bolívares (Bs)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label for="edit-amount" class="block text-xs font-semibold uppercase tracking-wide text-subtle-theme">Monto</label>
+            <input id="edit-amount" type="number" inputmode="decimal" step="0.01" min="0.01" required class="app-input w-full rounded-xl px-3.5 py-2.5 text-base font-bold tabular-nums" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="edit-date" class="block text-xs font-semibold uppercase tracking-wide text-subtle-theme">Fecha</label>
+            <input id="edit-date" type="date" required class="app-input w-full rounded-xl px-3.5 py-2.5 text-sm font-medium" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="edit-category" class="block text-xs font-semibold uppercase tracking-wide text-subtle-theme">Categoría</label>
+          <select id="edit-category" required class="app-input w-full rounded-xl px-3.5 py-2.5 text-sm font-medium"></select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="edit-description" class="block text-xs font-semibold uppercase tracking-wide text-subtle-theme">Descripción / Nota</label>
+          <input id="edit-description" type="text" maxlength="120" class="app-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-theme bg-cyan-500/5 cursor-pointer text-xs text-muted-theme">
+          <input id="edit-use-current-rate" type="checkbox" class="mt-0.5 accent-cyan-400" />
+          <span>Recalcular equivalente con la tasa BCV actual (<strong id="edit-current-rate-label" class="text-cyan-400 tabular-nums">—</strong>). Si no la marcas, se conservará la tasa histórica del registro.</span>
+        </label>
+
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="btn-primary flex-1 py-3 rounded-xl text-sm">Guardar cambios</button>
+          <button id="btn-cancel-edit" type="button" class="btn-secondary px-5 py-3 rounded-xl text-sm font-semibold">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       MODAL: CONFIRMAR ELIMINACIÓN
+       ===================================================== -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="app-card modal-content w-full max-w-sm rounded-2xl p-6 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div class="space-y-1">
+        <h3 id="delete-modal-title" class="text-lg font-bold">¿Eliminar movimiento?</h3>
+        <p id="delete-modal-desc" class="text-sm text-muted-theme">Esta acción no se puede deshacer.</p>
+      </div>
+      <div class="flex gap-3 pt-1">
+        <button id="btn-cancel-delete" type="button" class="btn-secondary flex-1 py-2.5 rounded-xl text-sm font-semibold">Cancelar</button>
+        <button id="btn-confirm-delete" type="button" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-rose-500 hover:bg-rose-600 text-white transition">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de Toasts -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2.5 sm:w-80 pointer-events-none"></div>
+
+  <!-- Lógica principal -->
+  <script src="./app.js"></script>
+</body>
+</html>

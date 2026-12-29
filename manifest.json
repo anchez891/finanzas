@@ -1,0 +1,20 @@
+{
+  "name": "ANCHEZ — Finanzas Personales",
+  "short_name": "ANCHEZ",
+  "description": "Aplicación mobile-first de finanzas personales en Bolívares y Dólares con tasa BCV.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0A0F1C",
+  "theme_color": "#0A0F1C",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
