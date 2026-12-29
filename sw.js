@@ -1,12 +1,14 @@
 /* Service Worker para ANCHEZ PWA */
-const CACHE_NAME = 'anchez-finanzas-v1';
+const CACHE_NAME = 'anchez-finanzas-v2';
 const APP_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
-  './logo.jpeg'
+  './logo.jpeg',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
